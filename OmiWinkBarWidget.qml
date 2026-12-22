@@ -108,7 +108,7 @@ BarWidget {
       root.cursorY = nextY
       root.cursorInitialized = true
 
-      if (hadPosition) mascotMotion.cursorMoved(deltaX, deltaY)
+      if (hadPosition && !pointer.hovered) mascotMotion.cursorMoved(deltaX, deltaY)
     } catch (error) {
       if (!root.cursorReaderErrorLogged) {
         root.cursorReaderErrorLogged = true
@@ -135,11 +135,18 @@ BarWidget {
     id: faceContainer
     anchors.fill: parent
 
+    visible: root.faceVisible
+
+    HoverHandler {
+      id: pointer
+      onHoveredChanged: if (hovered) mascotMotion.greet()
+    }
+
     OmiWinkFace {
+      id: barFace
       anchors.centerIn: faceContainer
-      anchors.horizontalCenterOffset: mascotMotion.shiftX
-      anchors.verticalCenterOffset: mascotMotion.shiftY
-      visible: root.faceVisible
+      transform: Translate { x: mascotMotion.shiftX; y: mascotMotion.shiftY }
+      rotation: mascotMotion.tilt
       faceSize: 18
       gazeX: mascotMotion.gazeX
       gazeY: mascotMotion.gazeY
@@ -147,14 +154,64 @@ BarWidget {
       wink: mascotMotion.wink
       expression: mascotMotion.expression
       pulse: mascotMotion.pulse
+      smile: mascotMotion.smile
+      lids: mascotMotion.lids
       faceColor: root.bar ? root.bar.barForeground : "#e6e6e8"
       eyeColor: root.bar ? root.bar.background : "#1f2029"
+    }
+
+    // Keep accents stationary relative to the slot as the head turns.
+    Item {
+      anchors.centerIn: faceContainer
+      width: 24
+      height: 24
+      Item {
+        readonly property real amount: mascotMotion.spark
+        visible: amount > 0
+        opacity: amount
+        x: 19
+        y: 1 - amount
+        width: 5
+        height: 5
+        rotation: (1 - amount) * 45
+        scale: 0.55 + amount * 0.45
+        Repeater {
+          model: 2
+          Rectangle {
+            required property int index
+            anchors.centerIn: parent
+            width: 1.35
+            height: 5
+            radius: 0.7
+            rotation: index * 90
+            color: barFace.faceColor
+            antialiasing: true
+          }
+        }
+      }
+      Repeater {
+        model: 2
+        Rectangle {
+          required property int index
+          readonly property real progress: Math.max(0, Math.min(1,
+            mascotMotion.bubbles * 1.6 - index * 0.6))
+          visible: progress > 0
+          opacity: progress
+          width: index ? 3.2 : 2
+          height: width
+          radius: width / 2
+          x: 18 + index * 3
+          y: 5 - index * 2.8 - progress * 2
+          color: barFace.faceColor
+          antialiasing: true
+        }
+      }
     }
   }
 
   OmiWinkMotion {
     id: mascotMotion
-    active: root.faceVisible
+    active: root.faceVisible && !Style.reduceMotion
   }
 
   IdleMonitor {

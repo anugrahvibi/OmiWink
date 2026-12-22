@@ -1,6 +1,6 @@
 # OmiWink
 
-OmiWink is a small companion for your Omarchy bar. Its eyes follow your mouse as you work, then blink, wink and look around when you pause. Its idle actions vary in timing and finish before mouse tracking resumes.
+OmiWink is a small companion for your Omarchy bar. Its eyes follow your mouse as you work, then blink, wink and look around when you pause. It shuffles through 25 idle animations, from sleepy nods to little dances. Move your mouse to resume tracking mid-animation, or hover over the face to cycle through four greetings. OmiWink respects Omarchy’s reduced motion setting.
 
 ![OmiWink in the Omarchy bar](preview.png)
 

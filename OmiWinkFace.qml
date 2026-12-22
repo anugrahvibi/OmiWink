@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 
 Item {
   id: root
@@ -11,12 +12,19 @@ Item {
   property real blinkProgress: 0
   property real expression: 0
   property real pulse: 0
+  property real smile: 0
+  property real lids: 0
   property real wink: 0
 
   width: faceSize
   height: faceSize
   transformOrigin: Item.Center
-  scale: 1 + pulse * 0.055
+  transform: Scale {
+    origin.x: root.width / 2
+    origin.y: root.height / 2
+    xScale: 1 - root.pulse * 0.035
+    yScale: 1 + root.pulse * 0.068
+  }
 
   Rectangle {
     anchors.fill: parent
@@ -26,27 +34,43 @@ Item {
   }
 
   Repeater {
-    model: [0, 1]
+    model: 2
 
-    Rectangle {
+    Item {
+      id: eye
       required property int index
 
-      readonly property real openEyeHeight: root.faceSize * 0.36
-      readonly property real openEyeWidth: root.faceSize * 0.17
-
-      width: openEyeWidth
-      readonly property real winkAmount: index === 0 ? Math.max(0, -root.wink) : Math.max(0, root.wink)
-      readonly property real winkHeight: openEyeHeight * (1 - winkAmount) + openEyeWidth * 1.2 * winkAmount
-      height: winkHeight * (1 - root.blinkProgress)
-        + root.faceSize * 0.04 * root.blinkProgress
-      radius: width / 2
-      x: root.faceSize * (index === 0 ? 0.25 : 0.60)
-        + root.gazeX * root.faceSize * 0.20
-      y: root.faceSize * 0.32
-        + root.gazeY * root.faceSize * 0.18
-        + (openEyeHeight - height) / 2
-      color: root.eyeColor
-      antialiasing: true
+      readonly property real closed: Math.max(root.blinkProgress, root.lids, root.smile,
+        index === 0 ? -root.wink : root.wink)
+      readonly property real opening: root.faceSize * (0.36 + 0.07 * root.expression)
+      width: root.faceSize * (0.17 + 0.04 * closed)
+      height: opening * (1 - closed) + root.faceSize * 0.055 * closed
+      x: root.faceSize * (0.5 + (index === 0 ? -0.175 : 0.175)
+        + root.gazeX * 0.135) - width / 2
+      y: root.faceSize * (0.5 + root.gazeY * 0.14) - height / 2
+      Rectangle {
+        anchors.fill: parent
+        radius: Math.min(width, height) / 2
+        color: root.eyeColor
+        opacity: 1 - root.smile
+        antialiasing: true
+      }
+      Shape {
+        visible: root.smile > 0
+        opacity: root.smile
+        anchors.centerIn: parent
+        width: 4
+        height: 3
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+          fillColor: "transparent"
+          strokeColor: root.eyeColor
+          strokeWidth: 1.35
+          capStyle: ShapePath.RoundCap
+          startX: 0; startY: 2.4
+          PathQuad { x: 4; y: 2.4; controlX: 2; controlY: 2.4 - 4 * root.smile }
+        }
+      }
     }
   }
 }
