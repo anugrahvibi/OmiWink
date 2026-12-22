@@ -1,49 +1,57 @@
-# OmiWink
+![OmiWink — A tiny face that follows your cursor in the Omarchy bar](preview.png)
 
-OmiWink is a small companion for your Omarchy bar. Its eyes follow your mouse as you work, then blink, wink and look around when you pause. It shuffles through 25 idle animations, from sleepy nods to little dances. Move your mouse to resume tracking mid-animation, or hover over the face to cycle through four greetings. OmiWink respects Omarchy’s reduced motion setting.
-
-![OmiWink in the Omarchy bar](preview.png)
-
-## In your daily workflow
-
-OmiWink sits alongside your other bar widgets while you browse, write or code. It adds a little character to the desktop without opening a window. Its colors follow your bar theme.
-
-![Close-up of the face on an Omarchy bar](images/bar.png)
-
-The screenshots show the same face running in a customized menu widget; the standalone OmiWink plugin uses the same face and animation code.
+OmiWink lives in your Omarchy bar. Move your mouse and its eyes follow the direction of travel. Pause for a few seconds and you might catch it giggling, stretching or taking a nap.
 
 ## Install
 
-OmiWink requires Omarchy's Quattro shell, Hyprland, and Python 3. Install it with:
+You'll need Omarchy’s Quattro shell, Hyprland and Python 3.
 
 ```sh
 omarchy plugin add https://github.com/anugrahvibi/OmiWink.git --enable
 ```
 
-To remove it, disable and remove the plugin:
+## Meet OmiWink
+
+![Five illustrated expressions showing a sideways glance, a wink, a giggle, a nap and a sway](images/expressions.png)
+
+OmiWink shuffles through **25 idle animations** before repeating one. Move the pointer mid-dance and the eyes ease back into tracking. Blinks and occasional double blinks run on their own rhythm.
+
+### Say hello
+
+![A pointer approaches the face from the right. OmiWink looks over, tilts its head and winks.](images/hover.png)
+
+Hover over the face to get a greeting. Move away and come back to cycle through **four greetings**, including a sparkling smile and a little head tilt. No click needed.
+
+### Match your bar
+
+![Illustrated Omarchy bars showing OmiWink in midnight, cream and evergreen color schemes](images/bar.png)
+
+The face uses your bar’s foreground color and the eyes use its background. OmiWink also respects Omarchy’s reduced motion setting.
+
+*The illustrations show the plugin’s expressions at a larger scale. The actual face is 18 logical pixels wide on your primary display.*
+
+## How it works
+
+A small Python process reads cursor coordinates from Hyprland’s local IPC socket and passes them to the QML widget. It samples up to 60 times per second during movement, drops to 8 between movements and pauses when Omarchy reports the session is idle.
+
+OmiWink stores no cursor history and sends no data over the network. Like other Omarchy plugins, it runs with your user permissions outside a sandbox. It requires no elevated privileges or extra system services.
+
+## Remove
 
 ```sh
 omarchy plugin disable anugrahvibi.omiwink
 omarchy plugin remove anugrahvibi.omiwink
 ```
 
-OmiWink adds no services, packages, or privileged commands. Removing the plugin removes its files.
+## Validate locally
 
-## How it works
-
-The bar widget runs one small Python process on the primary display. It reads cursor coordinates from the current Hyprland session's local IPC socket and sends them to the QML face. It samples at 8 Hz while idle and up to 60 Hz briefly after pointer movement. Omarchy's idle monitor pauses the reader when the session is idle. The plugin does not send data over the network or store cursor history.
-
-Omarchy plugins run with your user permissions and are not sandboxed. OmiWink uses the Omarchy shell APIs and the current user's Hyprland IPC socket. It does not request elevated privileges.
-
-## License
-
-OmiWink is licensed under the MIT License. See [LICENSE](LICENSE).
-
-## Validate
-
-Run these commands from the repository root on Omarchy:
+Run these commands from the repository root on Omarchy.
 
 ```sh
 omarchy plugin validate .
 qmllint -I "$OMARCHY_PATH/shell" OmiWinkBarWidget.qml OmiWinkFace.qml OmiWinkMotion.qml
 ```
+
+## License
+
+[MIT](LICENSE)
