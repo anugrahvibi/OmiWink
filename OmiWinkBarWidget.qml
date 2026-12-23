@@ -86,11 +86,11 @@ BarWidget {
   function handleIdleState(isIdle) {
     if (!root.cursorReaderOwner) return
     if (isIdle) {
-      cursorReader.write("pause\n")
+      if (cursorReader.running) cursorReader.write("pause\n")
       root.refreshMonitorPowerStates()
     } else {
       root.markDisplaysAwake()
-      cursorReader.write("resume\n")
+      if (cursorReader.running) cursorReader.write("resume\n")
     }
   }
 
@@ -108,12 +108,56 @@ BarWidget {
       root.cursorY = nextY
       root.cursorInitialized = true
 
-      if (hadPosition && !pointer.hovered) mascotMotion.cursorMoved(deltaX, deltaY)
+      if (hadPosition && !pointer.hovered && (deltaX || deltaY)) {
+        mascotMotion.cursorMoved(deltaX, deltaY)
+        tracking.restart()
+      }
     } catch (error) {
       if (!root.cursorReaderErrorLogged) {
         root.cursorReaderErrorLogged = true
         console.warn("omiwink: cursor reader data rejected: " + String(error))
       }
+    }
+  }
+
+  readonly property var styles: ["auto", "metal", "edm", "classical", "jazz", "ambient", "groove", "off"]
+  property string overrideStyle: ""
+  readonly property string configured: String(setting("danceStyle", "off"))
+  readonly property bool optedIn: configured !== "off" && styles.includes(configured)
+  readonly property string selected: optedIn ? (overrideStyle || configured) : "off"
+  onConfiguredChanged: overrideStyle = ""
+  readonly property bool animated: faceVisible && !Style.reduceMotion && !underFullscreen
+  readonly property bool listening: animated && music.audible && !pointer.hovered
+  readonly property bool swaying: listening && music.style === "edm" && !music.drive
+  readonly property bool dancing: listening && (swaying || music.drive > 0 ||
+    ["ambient", "classical", "jazz"].includes(music.style))
+
+  // Keep upstream gaze control independent of the musical head motion.
+  readonly property bool following: tracking.running
+  readonly property real eyeX: barFace.gazeX
+  readonly property real eyeY: barFace.gazeY
+  Timer { id: tracking; interval: 650 }
+
+  SpotifyDriver {
+    id: music
+    enabledForScreen: root.optedIn && root.animated
+    preference: root.styles.includes(root.selected) ? root.selected : "auto"
+    onTrackChanged: root.overrideStyle = ""
+  }
+  readonly property var musicDriver: music
+  Dance { id: dance; music: root.musicDriver; active: root.dancing && !root.swaying }
+  EdmSway { id: sway; active: root.swaying; energy: music.energy }
+
+  IpcHandler {
+    target: "anugrahvibi.omiwink"
+    enabled: root.cursorReaderOwner
+    function status(): string {
+      return JSON.stringify({screen: root.hostScreenName, playing: music.player !== null,
+        audible: music.audible, dancing: root.dancing, mode: root.selected,
+        style: music.style, bpm: music.bpm, kickLocked: music.kickLocked, fastPulse: music.fastPulse, intensity: music.energy,
+        following: root.following, strokes: dance.count, swayDegrees: Math.round(sway.tilt * 10) / 10,
+        movement: !root.dancing ? "rest" : root.swaying ? "sway" : music.style === "metal"
+          ? (music.drive === 2 ? "headbang" : "nod") : music.style})
     }
   }
 
@@ -127,8 +171,17 @@ BarWidget {
     fixedHeight: root.barSize
     hasVisualContent: true
     labelVisible: false
-    interactive: false
-    pressable: false
+    interactive: root.optedIn && root.faceVisible
+    pressable: root.optedIn
+    tooltipText: !root.optedIn ? "" : "OmiWink · " + root.selected + (music.audible
+      ? " · " + (root.swaying ? "sway" : music.style) + (music.bpm ? " · ~" + music.bpm + " BPM" : "")
+      : (music.wanted ? " · listening" : ""))
+    onPressed: function(button) {
+      if (button === Qt.LeftButton)
+        root.overrideStyle = root.styles[(root.styles.indexOf(root.selected)+1) % root.styles.length]
+      else if (button === Qt.RightButton) root.overrideStyle = ""
+      if (bar && bar.showTooltip) bar.showTooltip(faceButton, tooltipText)
+    }
   }
 
   Item {
@@ -139,23 +192,25 @@ BarWidget {
 
     HoverHandler {
       id: pointer
-      onHoveredChanged: if (hovered) mascotMotion.greet()
+      onHoveredChanged: if (hovered) Qt.callLater(function() { mascotMotion.greet() })
     }
 
     OmiWinkFace {
       id: barFace
       anchors.centerIn: faceContainer
-      transform: Translate { x: mascotMotion.shiftX; y: mascotMotion.shiftY }
-      rotation: mascotMotion.tilt
+      anchors.alignWhenCentered: false
+      anchors.horizontalCenterOffset: mascotMotion.shiftX + dance.lean + sway.lean
+      anchors.verticalCenterOffset: mascotMotion.shiftY + dance.lift
+      rotation: mascotMotion.tilt + dance.tilt + sway.tilt
       faceSize: 18
       gazeX: mascotMotion.gazeX
-      gazeY: mascotMotion.gazeY
+      gazeY: root.following ? mascotMotion.gazeY : mascotMotion.gazeY + dance.glance
       blinkProgress: mascotMotion.blinkProgress
       wink: mascotMotion.wink
       expression: mascotMotion.expression
-      pulse: mascotMotion.pulse
-      smile: mascotMotion.smile
-      lids: mascotMotion.lids
+      pulse: mascotMotion.pulse + dance.stretch
+      smile: root.following ? mascotMotion.smile : Math.max(mascotMotion.smile, dance.smile)
+      lids: root.following ? mascotMotion.lids : Math.max(mascotMotion.lids, dance.lids, sway.lids)
       faceColor: root.bar ? root.bar.barForeground : "#e6e6e8"
       eyeColor: root.bar ? root.bar.background : "#1f2029"
     }
@@ -211,7 +266,8 @@ BarWidget {
 
   OmiWinkMotion {
     id: mascotMotion
-    active: root.faceVisible && !Style.reduceMotion
+    active: root.animated
+    allowIdle: !root.listening
   }
 
   IdleMonitor {
@@ -233,7 +289,7 @@ BarWidget {
   Process {
     id: cursorReader
     command: ["python3", root.cursorReaderPath]
-    running: root.cursorReaderOwner && root.cursorReaderPath !== ""
+    running: root.animated && root.cursorReaderPath !== ""
     stdinEnabled: true
     stdout: SplitParser {
       onRead: function(line) { root.handleCursorLine(line) }

@@ -36,6 +36,22 @@ A small Python process reads cursor coordinates from Hyprland’s local IPC sock
 
 OmiWink stores no cursor history and sends no data over the network. Like other Omarchy plugins, it runs with your user permissions outside a sandbox. It requires no elevated privileges or extra system services.
 
+## Optional music reactions
+
+Music reactions default to **off**. Choose **auto** under **Dance style** in
+the bar widget settings to enable them. The eyes still follow the cursor.
+Strong metal passages trigger headbanging, EDM sways until a steady kick
+arrives, and jazz and classical tracks get gentler motion. Tempo and genre
+are estimates. Left-click to cycle styles for the current track and
+right-click to return to your setting.
+
+This option requires local Omarchy Spotify (`omarchy-spotify-backend`),
+Python 3 with NumPy, and PipeWire with PulseAudio compatibility, `pactl`
+and `parec`. The widget matches the MPRIS player to one playback stream
+and analyses it in memory. If it cannot identify that stream it stays idle.
+It never falls back to a microphone or the desktop mix. There is no Spotify
+Web API or SDK, audio storage, network upload or playback control.
+
 ## Remove
 
 ```sh
@@ -49,7 +65,14 @@ Run these commands from the repository root on Omarchy.
 
 ```sh
 omarchy plugin validate .
-qmllint -I "$OMARCHY_PATH/shell" OmiWinkBarWidget.qml OmiWinkFace.qml OmiWinkMotion.qml
+qmllint -I "$OMARCHY_PATH/shell" *.qml
+python3 -B tests/test_rhythm.py
+python3 -B tests/isolation.py
+bash tests/smoke.sh style
+bash tests/smoke.sh sway
+# The next two checks require music playing locally in Omarchy Spotify.
+bash tests/smoke.sh live
+bash tests/smoke.sh widget
 ```
 
 ## License

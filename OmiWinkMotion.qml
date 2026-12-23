@@ -5,6 +5,17 @@ Item {
   id: root
   visible: false
   property bool active: false
+  property bool allowIdle: true
+  onAllowIdleChanged: {
+    if (!active) return
+    if (allowIdle) rest()
+    else {
+      idle.stop()
+      beat.stop()
+      frames = []
+      pose({})
+    }
+  }
   property real gazeX: 0
   property real gazeY: 0
   property real tilt: 0
@@ -61,6 +72,7 @@ Item {
   }
 
   function rest() {
+    if (!allowIdle || !active) return
     idle.interval = 4300 + Math.floor(Math.random() * 5600)
     idle.restart()
   }
