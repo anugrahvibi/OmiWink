@@ -15,6 +15,28 @@
     "displayName": "OmiWink",
     "description": "A tiny pair of eyes that follows your cursor.",
     "category": "Compositor",
-    "allowMultiple": false
+    "allowMultiple": false,
+    "defaults": {
+      "danceStyle": "off"
+    },
+    "schema": [
+      {
+        "key": "danceStyle",
+        "type": "enum",
+        "label": "Dance style",
+        "options": [
+          "auto",
+          "metal",
+          "edm",
+          "classical",
+          "jazz",
+          "ambient",
+          "groove",
+          "off"
+        ],
+        "defaultValue": "off",
+        "description": "Enable local Omarchy Spotify reactions. Off keeps cursor and idle animations only."
+      }
+    ]
   }
 }
